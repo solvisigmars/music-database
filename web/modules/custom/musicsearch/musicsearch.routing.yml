@@ -1,0 +1,7 @@
+musicsearch.search:
+  path: '/music-search'
+  defaults:
+    _form: '\Drupal\musicsearch\Form\MusicSearchForm'
+    _title: 'Music Search'
+  requirements:
+    _permission: 'access content'
