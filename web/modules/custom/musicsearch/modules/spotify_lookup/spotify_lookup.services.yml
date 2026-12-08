@@ -1,0 +1,9 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  spotify_lookup.service:
+    class: Drupal\spotify_lookup\SpotifyLookupService
+
+  Drupal\spotify_lookup\SpotifyLookupService: '@spotify_lookup.service'

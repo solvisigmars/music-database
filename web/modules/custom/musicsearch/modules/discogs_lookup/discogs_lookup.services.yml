@@ -1,0 +1,10 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  discogs_lookup.service:
+    class: Drupal\discogs_lookup\DiscogsLookupService
+
+  Drupal\discogs_lookup\DiscogsLookupService: '@discogs_lookup.service'
+
