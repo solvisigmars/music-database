@@ -1,0 +1,9 @@
+name: Music Search
+type: module
+description: 'Search and import music data from Spotify and Discogs.'
+package: Music Search
+core_version_requirement: ^11
+dependencies:
+  - drupal:node
+  - spotify_lookup:spotify_lookup
+  - discogs_lookup:discogs_lookup
