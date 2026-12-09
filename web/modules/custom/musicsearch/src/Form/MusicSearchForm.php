@@ -6,12 +6,27 @@ namespace Drupal\musicsearch\Form;
 
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Url;
+use Drupal\musicsearch\MusicImportService;
 use Drupal\musicsearch\MusicProviderInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * Provides a music search form.
  */
 class MusicSearchForm extends FormBase {
+
+  public function __construct(
+    protected MusicImportService $musicImportService,
+  ) {}
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container): static {
+    return new static($container->get(MusicImportService::class));
+  }
 
   /**
    * {@inheritdoc}
@@ -121,6 +136,13 @@ class MusicSearchForm extends FormBase {
         '#value' => $this->t('Review import'),
         '#submit' => ['::reviewImportSubmit'],
       ];
+      if ($preview !== [] && Url::fromRoute('node.add', ['node_type' => 'album'])->access()) {
+        $form['actions']['continue_import'] = [
+          '#type' => 'submit',
+          '#value' => $this->t('Continue to Album form'),
+          '#submit' => ['::continueImportSubmit'],
+        ];
+      }
     }
 
     return $form;
@@ -192,9 +214,7 @@ class MusicSearchForm extends FormBase {
     array &$form,
     FormStateInterface $form_state,
   ): void {
-    $album = $form_state->get('selected_album') ?? [];
-    $checkedFields = array_filter($form_state->getValue('import_fields', []));
-    $preview = array_intersect_key($album, $checkedFields);
+    $preview = $this->getCheckedAlbumFields($form_state);
 
     $form_state->set('import_preview', $preview);
     $form_state->setRebuild();
@@ -202,6 +222,39 @@ class MusicSearchForm extends FormBase {
     if ($preview === []) {
       $this->messenger()->addWarning($this->t('Choose at least one field.'));
     }
+  }
+
+  /**
+   * Opens the album form with the reviewed values ready to fill in.
+   */
+  public function continueImportSubmit(
+    array &$form,
+    FormStateInterface $form_state,
+  ): void {
+    $url = Url::fromRoute('node.add', ['node_type' => 'album']);
+    if (!$url->access()) {
+      throw new AccessDeniedHttpException();
+    }
+
+    $preview = $form_state->get('import_preview') ?? [];
+    if ($preview === [] || $preview !== $this->getCheckedAlbumFields($form_state)) {
+      $this->messenger()->addWarning($this->t('Review your field choices before continuing.'));
+      $form_state->setRebuild();
+      return;
+    }
+
+    $importId = $this->musicImportService->stageAlbum($preview);
+    $url->setOption('query', ['musicsearch_import' => $importId]);
+    $form_state->setRedirectUrl($url);
+  }
+
+  /**
+   * Returns the values for the album fields currently checked in the form.
+   */
+  private function getCheckedAlbumFields(FormStateInterface $form_state): array {
+    $album = $form_state->get('selected_album') ?? [];
+    $checkedFields = array_filter($form_state->getValue('import_fields', []));
+    return array_intersect_key($album, $checkedFields);
   }
 
 }
