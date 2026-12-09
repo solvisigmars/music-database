@@ -46,6 +46,19 @@ class MusicSearchForm extends FormBase {
       '#required' => TRUE,
     ];
 
+    $options = [];
+    foreach ($form_state->get('results') ?? [] as $result) {
+      $options[$result['id']] = $result['title'];
+    }
+
+    if ($options !== []) {
+      $form['selected_result'] = [
+        '#type' => 'radios',
+        '#title' => $this->t('Search results'),
+        '#options' => $options,
+      ];
+    }
+
     $form['actions'] = [
       '#type' => 'actions',
     ];
@@ -66,16 +79,25 @@ class MusicSearchForm extends FormBase {
     FormStateInterface $form_state,
   ): void {
 
-    $query = $form_state->getValue('query');
-    $type = $form_state->getValue('type');
+    $results = [];
+    if ($form_state->getValue('type') === MusicProviderInterface::TYPE_ALBUM) {
+      // Use a sample response while the providers are being developed.
+      $results[] = [
+        'id' => 'demo-album-1',
+        'provider' => 'spotify',
+        'type' => MusicProviderInterface::TYPE_ALBUM,
+        'title' => 'Demo Album',
+        'artist' => 'Demo Artist',
+        'year' => 2024,
+        'image_url' => NULL,
+      ];
+    }
+    else {
+      $this->messenger()->addStatus($this->t('Choose Album to try the sample result.'));
+    }
 
-    $this->messenger()->addStatus($this->t(
-      'Searching for @query (type: @type).',
-      [
-        '@query' => $query,
-        '@type' => $type,
-      ],
-    ));
+    $form_state->set('results', $results);
+    $form_state->setRebuild();
   }
 
 }
