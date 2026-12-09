@@ -137,7 +137,7 @@ class MusicSearchForm extends FormBase {
     $results = [];
     if ($form_state->getValue('type') === MusicProviderInterface::TYPE_ALBUM) {
       // Use a sample response until the providers are connected.
-      $results[] = [
+      $sampleAlbum = [
         'id' => 'demo-album-1',
         'provider' => 'spotify',
         'type' => MusicProviderInterface::TYPE_ALBUM,
@@ -146,6 +146,13 @@ class MusicSearchForm extends FormBase {
         'year' => 2024,
         'image_url' => NULL,
       ];
+      $query = trim((string) $form_state->getValue('query'));
+      if ($query !== '' && stripos($sampleAlbum['title'], $query) !== FALSE) {
+        $results[] = $sampleAlbum;
+      }
+      else {
+        $this->messenger()->addStatus($this->t('No sample albums matched your search.'));
+      }
     }
     else {
       $this->messenger()->addStatus($this->t('Choose Album to try the sample result.'));
