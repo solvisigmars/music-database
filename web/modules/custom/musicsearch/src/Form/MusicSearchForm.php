@@ -70,6 +70,32 @@ class MusicSearchForm extends FormBase {
           '@year' => (string) $album['year'],
         ]),
       ];
+
+      $fieldLabels = [
+        'title' => $this->t('Title'),
+        'year' => $this->t('Publishing year'),
+      ];
+      $form['import_fields'] = [
+        '#type' => 'checkboxes',
+        '#title' => $this->t('Fields to import'),
+        '#options' => $fieldLabels,
+        '#default_value' => ['title', 'year'],
+      ];
+
+      $preview = $form_state->get('import_preview') ?? [];
+      if ($preview !== []) {
+        $form['import_preview'] = [
+          '#type' => 'fieldset',
+          '#title' => $this->t('Import preview'),
+        ];
+        foreach ($preview as $field => $value) {
+          $form['import_preview'][$field] = [
+            '#type' => 'item',
+            '#title' => $fieldLabels[$field],
+            '#plain_text' => (string) $value,
+          ];
+        }
+      }
     }
 
     $form['actions'] = [
@@ -86,6 +112,14 @@ class MusicSearchForm extends FormBase {
         '#type' => 'submit',
         '#value' => $this->t('View details'),
         '#submit' => ['::viewDetailsSubmit'],
+      ];
+    }
+
+    if (is_array($album)) {
+      $form['actions']['review_import'] = [
+        '#type' => 'submit',
+        '#value' => $this->t('Review import'),
+        '#submit' => ['::reviewImportSubmit'],
       ];
     }
 
@@ -118,6 +152,7 @@ class MusicSearchForm extends FormBase {
     }
 
     $form_state->set('selected_album', NULL);
+    $form_state->set('import_preview', []);
     $form_state->set('results', $results);
     $form_state->setRebuild();
   }
@@ -135,11 +170,31 @@ class MusicSearchForm extends FormBase {
     foreach ($form_state->get('results') ?? [] as $result) {
       if ($result['id'] === $selectedId) {
         $form_state->set('selected_album', $result);
+        $form_state->set('import_preview', []);
         return;
       }
     }
 
     $this->messenger()->addWarning($this->t('Choose an album first.'));
+  }
+
+  /**
+   * Builds a preview from the fields checked by the editor.
+   */
+  public function reviewImportSubmit(
+    array &$form,
+    FormStateInterface $form_state,
+  ): void {
+    $album = $form_state->get('selected_album') ?? [];
+    $checkedFields = array_filter($form_state->getValue('import_fields', []));
+    $preview = array_intersect_key($album, $checkedFields);
+
+    $form_state->set('import_preview', $preview);
+    $form_state->setRebuild();
+
+    if ($preview === []) {
+      $this->messenger()->addWarning($this->t('Choose at least one field.'));
+    }
   }
 
 }
