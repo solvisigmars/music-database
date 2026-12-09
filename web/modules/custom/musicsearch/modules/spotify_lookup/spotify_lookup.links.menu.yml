@@ -1,0 +1,5 @@
+spotify_lookup.settings:
+  title: 'Spotify Settings'
+  description: 'Configure Spotify API credentials.'
+  route_name: spotify_lookup.settings
+  parent: system.admin_config_services
