@@ -65,6 +65,9 @@ class SpotifyLookupService implements MusicProviderInterface
     ], TRUE);
   }
 
+  /**
+   * Searches for an item from Spotify based on the input string.
+   */
   public function search(string $query, string $type, int $limit = 10): array
   {
     $spotify_type = match ($type) {
@@ -73,6 +76,7 @@ class SpotifyLookupService implements MusicProviderInterface
       self::TYPE_SONG => "track",
       default => throw new \InvalidArgumentException("Unknown spotify type: $type"),
     };
+    // Create a GET request that searches for an item from spotify based on the query
     try {
       $response = $this->client->request(
         'GET',
@@ -102,8 +106,15 @@ class SpotifyLookupService implements MusicProviderInterface
     catch (\JsonException $e) {
       throw new \RuntimeException("The Spotify API response is not valid JSON: {$e->getMessage()}", previous: $e);
     }
+
+    if (!is_array($data[$spotify_type . 's']['items'] ?? NULL)) {
+      throw new \RuntimeException("The Spotify API response has no list of {$spotify_type}s.");
+    }
+
+    // Extract the search result for the requested music type
     $items = $data[$spotify_type . 's']['items'] ?? [];
 
+    // Normalize the result
     $results = [];
     foreach ($items as $item) {
       $artists = array_column($item['artists'] ?? [], 'name');
@@ -120,9 +131,12 @@ class SpotifyLookupService implements MusicProviderInterface
     }
     return $results;
   }
-
+  /**
+   * Retrieves details about an album, song or an artist from spotify.
+   */
   public function getDetails(string $id, string $type): array
   {
+    // Match the type with spotify types. For example spotify uses track for a song
     $spotify_type = match ($type) {
       self::TYPE_ALBUM => "album",
       self::TYPE_ARTIST => "artist",
@@ -130,6 +144,7 @@ class SpotifyLookupService implements MusicProviderInterface
       default => throw new \InvalidArgumentException("Unknown spotify type: $type"),
     };
 
+    // Create a GET request that gets the item based on the id and type. Example: https://api.spotify.com/v1/{type}/{id}
     try {
       $response = $this->client->request(
         'GET',
@@ -157,8 +172,13 @@ class SpotifyLookupService implements MusicProviderInterface
       throw new \RuntimeException("The Spotify API response is not valid JSON: {$e->getMessage()}", previous: $e);
     }
 
+    if (!isset($data['id'], $data['name'])) {
+      throw new \RuntimeException("The Spotify API response is missing required fields.");
+    }
+
     $artists = [];
 
+    // Extracts the ID and name of each artist associated with the album or song
     foreach ($data['artists'] ?? [] as $artist) {
       $artists[] = [
         'id' => $artist['id'],
@@ -166,6 +186,7 @@ class SpotifyLookupService implements MusicProviderInterface
       ];
     }
 
+    // Extracts the id, title, track number and duration in seconds for each track associated with an album
     $tracks = [];
     foreach ($data['tracks']['items'] ?? [] as $track) {
       $tracks[] = [
@@ -176,6 +197,7 @@ class SpotifyLookupService implements MusicProviderInterface
       ];
     }
 
+    // Normalize the data and return it
     return [
       'id' => $id,
       'provider' => $this->getId(),
