@@ -59,6 +59,19 @@ class MusicSearchForm extends FormBase {
       ];
     }
 
+    $album = $form_state->get('selected_album');
+    if (is_array($album)) {
+      $form['album_details'] = [
+        '#type' => 'item',
+        '#title' => $this->t('Album details'),
+        '#markup' => $this->t('@title by @artist (@year)', [
+          '@title' => $album['title'],
+          '@artist' => $album['artist'],
+          '@year' => (string) $album['year'],
+        ]),
+      ];
+    }
+
     $form['actions'] = [
       '#type' => 'actions',
     ];
@@ -67,6 +80,14 @@ class MusicSearchForm extends FormBase {
       '#type' => 'submit',
       '#value' => $this->t('Search'),
     ];
+
+    if ($options !== []) {
+      $form['actions']['details'] = [
+        '#type' => 'submit',
+        '#value' => $this->t('View details'),
+        '#submit' => ['::viewDetailsSubmit'],
+      ];
+    }
 
     return $form;
   }
@@ -81,7 +102,7 @@ class MusicSearchForm extends FormBase {
 
     $results = [];
     if ($form_state->getValue('type') === MusicProviderInterface::TYPE_ALBUM) {
-      // Use a sample response while the providers are being developed.
+      // Use a sample response until the providers are connected.
       $results[] = [
         'id' => 'demo-album-1',
         'provider' => 'spotify',
@@ -96,8 +117,29 @@ class MusicSearchForm extends FormBase {
       $this->messenger()->addStatus($this->t('Choose Album to try the sample result.'));
     }
 
+    $form_state->set('selected_album', NULL);
     $form_state->set('results', $results);
     $form_state->setRebuild();
+  }
+
+  /**
+   * Shows the details for the selected search result.
+   */
+  public function viewDetailsSubmit(
+    array &$form,
+    FormStateInterface $form_state,
+  ): void {
+    $selectedId = $form_state->getValue('selected_result');
+    $form_state->setRebuild();
+
+    foreach ($form_state->get('results') ?? [] as $result) {
+      if ($result['id'] === $selectedId) {
+        $form_state->set('selected_album', $result);
+        return;
+      }
+    }
+
+    $this->messenger()->addWarning($this->t('Choose an album first.'));
   }
 
 }
