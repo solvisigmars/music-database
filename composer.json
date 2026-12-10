@@ -21,6 +21,7 @@
         "drupal/core-recipe-unpack": "^11.4",
         "drupal/core-recommended": "^11.4",
         "drupal/hms_field": "^2.0",
+        "drupal/key": "^1.23",
         "drupal/masquerade": "^2.2",
         "drupal/search_api": "^1.43",
         "drush/drush": "^13.8"

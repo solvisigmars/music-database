@@ -1,0 +1,16 @@
+discogs_lookup.discogs:
+  path: '/music-search/discogs'
+  defaults:
+    _form: '\Drupal\discogs_lookup\Form\DiscogsLookupForm'
+    _title: 'Discogs'
+  requirements:
+    _permission: 'administer site configuration'
+
+
+discogs_lookup.test:
+  path: '/music-search/discogs/test'
+  defaults:
+    _form: '\Drupal\discogs_lookup\Form\DiscogsTestForm'
+    _title: 'Discogs API Test'
+  requirements:
+    _permission: 'administer site configuration'
