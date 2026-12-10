@@ -11,12 +11,12 @@ use Drupal\node\NodeInterface;
  * Implements hook_node_prepare_form().
  */
 function musicsearch_node_prepare_form(NodeInterface $node, $operation, FormStateInterface $form_state): void {
-  if (!$node->isNew() || $node->bundle() !== 'album') {
+  if (!in_array($node->bundle(), ['album', 'artist', 'song'], TRUE)) {
     return;
   }
 
   $importId = \Drupal::request()->query->all()['musicsearch_import'] ?? NULL;
   if (is_string($importId) && Uuid::isValid($importId)) {
-    \Drupal::service(MusicImportService::class)->prefillAlbum($node, $importId);
+    \Drupal::service(MusicImportService::class)->prefillContent($node, $importId);
   }
 }
