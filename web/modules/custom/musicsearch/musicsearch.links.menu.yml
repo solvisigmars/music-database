@@ -1,0 +1,5 @@
+musicsearch.import:
+  title: 'Import music'
+  route_name: musicsearch.search
+  menu_name: main
+  weight: 30
