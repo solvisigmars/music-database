@@ -12,4 +12,19 @@ class MusicSearchService {
     protected readonly SpotifyLookupService $spotifyLookup,
     protected readonly DiscogsLookupService $discogsLookup,
   ) {}
+
+  /**
+   * Searches Spotify for music.
+   */
+  public function searchSpotify(string $query, string $type, int $limit = 5): array {
+    return $this->spotifyLookup->search($query, $type, $limit);
+  }
+
+  /**
+   * Retrieves detailed information from Spotify.
+   */
+  public function getSpotifyDetails(string $id, string $type): array
+  {
+    return $this->spotifyLookup->getDetails($id, $type);
+  }
 }

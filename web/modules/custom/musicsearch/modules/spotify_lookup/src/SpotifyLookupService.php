@@ -68,7 +68,7 @@ class SpotifyLookupService implements MusicProviderInterface
   /**
    * Searches for an item from Spotify based on the input string.
    */
-  public function search(string $query, string $type, int $limit = 10): array
+  public function search(string $query, string $type, int $limit = 5): array
   {
     $spotify_type = match ($type) {
       self::TYPE_ALBUM => "album",
