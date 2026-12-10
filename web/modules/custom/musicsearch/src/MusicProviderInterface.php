@@ -85,41 +85,41 @@ interface MusicProviderInterface {
    * @param string $type
    *   The music type: album, song or artist.
    *
-   * @return array{
-   *   id: string,
-   *   provider: string,
-   *   type: string,
-   *   title: string,
-   *   release_date: string|null,
-   *   description: string|null,
-   *   biography: string|null,
-   *   genres: string[],
-   *   labels: string[],
-   *   image_url: string|null,
-   *   website: string|null,
-   *   url: string|null,
-   *   duration_seconds: int|null,
-   *   track_number: int|null,
-   *   artists: array<int, array{
-   *     id: string|null,
-   *     name: string
-   *   }>,
-   *   album: array{
-   *     id: string|null,
-   *     title: string
-   *   }|null,
-   *   tracks: array<int, array{
-   *     id: string|null,
-   *     title: string,
-   *     track_number: int|null,
-   *     duration_seconds: int|null
-   *   }>,
-   *   members: array<int, array{
-   *     id: string|null,
-   *     name: string
-   *   }>
-   * }
-   *   The normalized music information.
+   *
+   *   The normalized mu@return array{
+   *    id: string,
+   *    provider: string,
+   *    type: string,
+   *    title: string,
+   *    release_date: string|null,
+   *    description: string|null,
+   *    biography: string|null,
+   *    genres: string[],
+   *    labels: string[],
+   *    image_url: string|null,
+   *    website: string|null,
+   *    url: string|null,
+   *    duration_seconds: int|null,
+   *    track_number: int|null,
+   *    artists: array<int, array{
+   *      id: string|null,
+   *      name: string
+   *    }>,
+   *    album: array{
+   *      id: string|null,
+   *      title: string
+   *    }|null,
+   *    tracks: array<int, array{
+   *      id: string|null,
+   *      title: string,
+   *      track_number: int|null,
+   *      duration_seconds: int|null
+   *    }>,
+   *    members: array<int, array{
+   *      id: string|null,
+   *      name: string
+   *    }>
+   *  }sic information.
    */
   public function getDetails(string $id, string $type): array;
 
