@@ -51,7 +51,7 @@ final class MusicImportService {
    * Sets the reviewed fields on an unsaved album.
    */
   public function prefillAlbum(NodeInterface $album, string $importId): void {
-    $fields = $this->tempStoreFactory->get('musicsearch.album_import')->get($importId);
+    $fields = $this->tempStoreFactory->get('musicsearch.import')->get($importId);
     if (!is_array($fields)) {
       return;
     }
