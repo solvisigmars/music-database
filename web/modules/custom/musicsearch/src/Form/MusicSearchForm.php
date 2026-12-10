@@ -9,6 +9,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
 use Drupal\musicsearch\MusicImportService;
 use Drupal\musicsearch\MusicProviderInterface;
+use Drupal\musicsearch\MusicSearchService;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -19,13 +20,17 @@ class MusicSearchForm extends FormBase {
 
   public function __construct(
     protected MusicImportService $musicImportService,
+    protected MusicSearchService $musicSearchService,
   ) {}
 
   /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container): static {
-    return new static($container->get(MusicImportService::class));
+    return new static(
+      $container->get(MusicImportService::class),
+      $container->get(MusicSearchService::class),
+    );
   }
 
   /**
@@ -74,17 +79,115 @@ class MusicSearchForm extends FormBase {
       ];
     }
 
-    $album = $form_state->get('selected_album');
-    if (is_array($album)) {
-      $form['album_details'] = [
-        '#type' => 'item',
-        '#title' => $this->t('Album details'),
-        '#markup' => $this->t('@title by @artist (@year)', [
-          '@title' => $album['title'],
-          '@artist' => $album['artist'],
-          '@year' => (string) $album['year'],
-        ]),
-      ];
+      $music = $form_state->get('selected_music');
+      if (is_array($music)) {
+        // Spotify details fieldset
+        $form['music_details'] = [
+          '#type' => 'fieldset',
+          '#title' => $this->t('Spotify details'),
+        ];
+
+        // Title
+        $form['music_details']['title'] = [
+          '#type' => 'item',
+          '#title' => $this->t('Title'),
+          '#plain_text' => $music['title'],
+        ];
+
+        // Image
+        if(!empty($music['image_url'])) {
+          $form['music_details']['image'] = [
+            '#theme' => 'image',
+            '#uri' => $music['image_url'],
+            '#alt' => $music['title'],
+            '#width' => 100,
+          ];
+        }
+
+        // Type
+        $form['music_details']['type'] = [
+          '#type' => 'item',
+          '#title' => $this->t('Type'),
+          '#plain_text' => $music['type'],
+        ];
+
+        // Artist
+        if(!empty($music['artists'])) {
+          $form['music_details']['artists'] = [
+            '#type' => 'item',
+            '#title' => $this->t('Artists'),
+            '#plain_text' => implode(', ', array_column($music['artists'], 'name')),
+          ];
+        }
+
+        // Publishing year
+        if (!empty($music['release_date'])) {
+          $form['music_details']['year'] = [
+            '#type' => 'item',
+            '#title' => $this->t('Publishing Year'),
+            '#plain_text' => substr($music['release_date'], 0, 4),
+          ];
+        }
+
+        // Spotify URL
+        if (!empty($music['url'])) {
+          $form['music_details']['spotify_url'] = [
+            '#type' => 'link',
+            '#title' => $this->t('Spotify Link'),
+            '#url' => Url::fromUri($music['url']),
+          ];
+        }
+
+        // Publisher
+        if (!empty($music['labels'])) {
+          $form['music_details']['publisher'] = [
+            '#type' => 'item',
+            '#title' => $this->t('Publisher'),
+            '#plain_text' => implode(', ', $music['labels']),
+          ];
+        }
+
+        // Songs
+        if (!empty($music['tracks'])) {
+          $tracks = array_column($music['tracks'], 'title');
+
+          $form['music_details']['tracks'] = [
+            '#theme' => 'item_list',
+            '#title' => $this->t('Songs'),
+            '#list_type' => 'ol',
+            '#items' => $tracks,
+          ];
+        }
+
+        // Genres
+        if (!empty($music['genres'])) {
+          $form['music_details']['genres'] = [
+            '#type' => 'item',
+            '#title' => $this->t('Genres'),
+            '#plain_text' => implode(', ', $music['genres']),
+          ];
+        }
+
+        // Song duration
+        if (isset($music['duration_seconds'])) {
+          $seconds = $music['duration_seconds'];
+
+          $form['music_details']['duration'] = [
+            '#type' => 'item',
+            '#title' => $this->t('Length'),
+            '#plain_text' => sprintf('%d:%02d', intdiv($seconds, 60), $seconds % 60),
+          ];
+        }
+
+        // Album
+        if (isset($music['album'])) {
+          $form['music_details']['album'] = [
+            '#type' => 'item',
+            '#title' => $this->t('Album'),
+            '#plain_text' => $music['album']['title'],
+          ];
+        }
+
 
       $fieldLabels = [
         'title' => $this->t('Title'),
@@ -130,7 +233,7 @@ class MusicSearchForm extends FormBase {
       ];
     }
 
-    if (is_array($album)) {
+    if (is_array($music)) {
       $form['actions']['review_import'] = [
         '#type' => 'submit',
         '#value' => $this->t('Review import'),
@@ -155,29 +258,15 @@ class MusicSearchForm extends FormBase {
     array &$form,
     FormStateInterface $form_state,
   ): void {
+    $query = trim((string)$form_state->getValue('query'));
+    $type = $form_state->getValue('type');
 
     $results = [];
-    if ($form_state->getValue('type') === MusicProviderInterface::TYPE_ALBUM) {
-      // Use a sample response until the providers are connected.
-      $sampleAlbum = [
-        'id' => 'demo-album-1',
-        'provider' => 'spotify',
-        'type' => MusicProviderInterface::TYPE_ALBUM,
-        'title' => 'Demo Album',
-        'artist' => 'Demo Artist',
-        'year' => 2024,
-        'image_url' => NULL,
-      ];
-      $query = trim((string) $form_state->getValue('query'));
-      if ($query !== '' && stripos($sampleAlbum['title'], $query) !== FALSE) {
-        $results[] = $sampleAlbum;
-      }
-      else {
-        $this->messenger()->addStatus($this->t('No sample albums matched your search.'));
-      }
-    }
-    else {
-      $this->messenger()->addStatus($this->t('Choose Album to try the sample result.'));
+
+    try {
+      $results = $this->musicSearchService->searchSpotify($query, $type);
+    } catch (\RuntimeException $e) {
+      $this->messenger()->addError($e->getMessage());
     }
 
     $form_state->set('selected_album', NULL);
@@ -196,15 +285,22 @@ class MusicSearchForm extends FormBase {
     $selectedId = $form_state->getValue('selected_result');
     $form_state->setRebuild();
 
+    $form_state->set('selected_music', NULL);
+    $form_state->set('import_preview', []);
     foreach ($form_state->get('results') ?? [] as $result) {
       if ($result['id'] === $selectedId) {
-        $form_state->set('selected_album', $result);
-        $form_state->set('import_preview', []);
+        try {
+          $details = $this->musicSearchService->getSpotifyDetails($result['id'], $result['type']);
+          $form_state->set('selected_music', $details);
+        }
+        catch(\RuntimeException $e) {
+          $this->messenger()->addError($e->getMessage());
+        }
+
         return;
       }
     }
-
-    $this->messenger()->addWarning($this->t('Choose an album first.'));
+    $this->messenger()->addWarning($this->t('Choose a search result first.'));
   }
 
   /**
