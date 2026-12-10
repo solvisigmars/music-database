@@ -3,3 +3,5 @@ type: module
 description: 'Provides music data from the Discogs API.'
 package: Custom
 core_version_requirement: ^11.3 || ^12
+dependencies:
+  - key:key
