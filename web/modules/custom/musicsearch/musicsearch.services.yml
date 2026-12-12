@@ -7,3 +7,5 @@ services:
     class: Drupal\musicsearch\MusicSearchService
 
   Drupal\musicsearch\MusicSearchService: '@musicsearch.service'
+
+  Drupal\musicsearch\MusicImportService: ~

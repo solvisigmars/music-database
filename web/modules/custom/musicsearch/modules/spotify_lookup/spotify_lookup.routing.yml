@@ -1,0 +1,9 @@
+spotify_lookup.settings:
+  path: '/spotify/settings'
+  defaults:
+    _form: 'Drupal\spotify_lookup\Form\SpotifySettingsForm'
+    _title: 'Spotify Settings'
+  requirements:
+    _permission: 'administer site configuration'
+
+

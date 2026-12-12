@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types=1);
+
+use Drupal\Component\Uuid\Uuid;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\musicsearch\MusicImportService;
+use Drupal\node\NodeInterface;
+
+/**
+ * Implements hook_node_prepare_form().
+ */
+function musicsearch_node_prepare_form(NodeInterface $node, $operation, FormStateInterface $form_state): void {
+  if (!in_array($node->bundle(), ['album', 'artist', 'song'], TRUE)) {
+    return;
+  }
+
+  $importId = \Drupal::request()->query->all()['musicsearch_import'] ?? NULL;
+  if (is_string($importId) && Uuid::isValid($importId)) {
+    \Drupal::service(MusicImportService::class)->prefillContent($node, $importId);
+  }
+}
