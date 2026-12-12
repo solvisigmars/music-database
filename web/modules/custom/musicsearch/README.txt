@@ -1,2 +1,0 @@
-Client Id: 514ada73f465439c870ec64568cdfd5b
-Client secret: 1adc9e64b8894365a12eb9148db462a7
